@@ -1,0 +1,120 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-yellow-500">
+        <div class="text-gray-500 text-sm">Menunggu (Pending)</div>
+        <div class="text-3xl font-bold text-gray-800">{{ stats.pending }}</div>
+    </div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
+        <div class="text-gray-500 text-sm">Sedang Dikerjakan</div>
+        <div class="text-3xl font-bold text-gray-800">{{ stats.progress }}</div>
+    </div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-green-500">
+        <div class="text-gray-500 text-sm">Selesai (Done)</div>
+        <div class="text-3xl font-bold text-gray-800">{{ stats.done }}</div>
+    </div>
+</div>
+
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="px-6 py-4 border-b bg-gray-100">
+        <h2 class="text-lg font-semibold text-gray-700">Daftar Permintaan Perbaikan</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-gray-50 text-gray-600 text-sm uppercase">
+                    <th class="px-6 py-3 border-b">ID / Tanggal</th>
+                    <th class="px-6 py-3 border-b">Mesin & Masalah</th>
+                    <th class="px-6 py-3 border-b">Pemohon</th>
+                    <th class="px-6 py-3 border-b text-center">Status</th>
+                    <th class="px-6 py-3 border-b text-center">Pelaksana</th>
+                    <th class="px-6 py-3 border-b text-center">Durasi</th>
+                    
+                    {% if session.role == 'admin' %}
+                    <th class="px-6 py-3 border-b text-center w-64">Aksi (Engineering)</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody class="text-sm">
+                {% for wo in wo_list %}
+                <tr class="hover:bg-gray-50 transition border-b last:border-0">
+                    <td class="px-6 py-4">
+                        <span class="font-bold">#{{ wo.id }}</span><br>
+                        <span class="text-xs text-gray-500">{{ wo.created_at.strftime('%d-%m-%Y %H:%M') }}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="font-semibold text-gray-800">{{ wo.nama_mesin }}</div>
+                        <div class="text-gray-600 truncate max-w-xs">{{ wo.deskripsi }}</div>
+                        <span class="text-xs font-bold 
+                            {% if wo.prioritas == 'Urgent' %}text-red-600
+                            {% elif wo.prioritas == 'High' %}text-orange-600
+                            {% else %}text-gray-500{% endif %}">
+                            Prioritas: {{ wo.prioritas }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        {{ wo.nama_pemohon }}<br>
+                        <span class="text-xs text-gray-500">{{ wo.departemen }}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if wo.status == 'Pending' %}
+                            <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">Pending</span>
+                        {% elif wo.status == 'In Progress' %}
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">In Progress</span>
+                        {% else %}
+                            <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">Done</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if wo.pelaksana %}
+                            <span class="text-sm font-semibold text-blue-900 bg-blue-50 px-2 py-1 rounded border border-blue-100">
+                                {{ wo.pelaksana }}
+                            </span>
+                        {% else %}
+                            <span class="text-xs text-gray-400 italic">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if wo.durasi_teks == 'Sedang berjalan...' %}
+                            <span class="text-blue-600 text-xs italic font-semibold animate-pulse">⏳ Jalan</span>
+                        {% else %}
+                            <span class="text-gray-800 font-bold text-xs">{{ wo.durasi_teks }}</span>
+                        {% endif %}
+                    </td>
+
+                    {% if session.role == 'admin' %}
+                    <td class="px-6 py-4">
+                        {% if wo.status == 'Pending' %}
+                            <form action="/start_wo/{{ wo.id }}" method="POST" class="flex flex-col gap-2">
+                                <input type="text" name="pelaksana" placeholder="Nama Teknisi..." required
+                                    class="text-xs px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 w-full">
+                                <button type="submit" 
+                                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-1 px-2 rounded shadow">
+                                    Mulai Kerjakan
+                                </button>
+                            </form>
+
+                        {% elif wo.status == 'In Progress' %}
+                            <a href="/finish_wo/{{ wo.id }}" 
+                               onclick="return confirm('Apakah pekerjaan ini sudah benar-benar selesai?')"
+                               class="block w-full text-center bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-1.5 px-3 rounded shadow">
+                                ✅ Selesaikan
+                            </a>
+
+                        {% else %}
+                            <span class="block text-center text-gray-400 text-xs">Closed</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="px-6 py-8 text-center text-gray-500">Tidak ada data Work Order.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
